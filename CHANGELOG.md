@@ -1,12 +1,15 @@
 # Changelog
 
-## [Unreleased]
+## [0.3.4] - 2026-12-13
 
 ### Documentación
 - Añadido `CONTRIBUTING.md` con pautas de contribución.
 - Añadido `SECURITY.md` con canal privado mediante GitHub Security Advisories.
 - Informe de selección sanitizado (sin referencias internas).
 - README con enlaces a contribución y seguridad.
+
+### Notas
+- Mismo código funcional que 0.3.3; esta versión publica la documentación actualizada.
 
 ## [0.3.3] - 2026-12-13
 

@@ -24,7 +24,7 @@ gi.require_version("Gtk", "3.0")
 from gi.repository import GLib, Gtk, Pango  # noqa: E402
 
 APP_NAME = "YtDesk"
-APP_VERSION = "0.3.3"
+APP_VERSION = "0.3.4"
 APP_TITLE = "{} v{}".format(APP_NAME, APP_VERSION)
 PROJECT_DIR = os.path.dirname(os.path.abspath(__file__))
 ICON_NAME = "applications-multimedia"
