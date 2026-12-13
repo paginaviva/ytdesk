@@ -221,7 +221,7 @@ Datos verificados el 10 de diciembre de 2026.
 - Una sola orden de Docker para ponerla en marcha: `docker run -d -p 8081:8081 -v /ruta/descargas:/downloads ghcr.io/alexta69/metube`.
 - Imágenes multiarquitectura (amd64 y arm64), también en Docker Hub.
 - Proyecto muy activo: 15 445 estrellas y envío el mismo día del informe.
-- Está diseñada para un servidor, no para un escritorio. En este caso, el servidor podría ser el propio 1PV o el equipo local.
+- Está diseñada para un servidor, no para un escritorio. En este caso, el servidor podría ser un equipo local o un servidor doméstico.
 
 **Limitaciones**
 

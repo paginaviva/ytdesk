@@ -100,6 +100,8 @@ tests/              Pruebas automáticas (unittest)
 - [Documentación técnica](docs/TECHNICAL.md)
 - [Historial de cambios](CHANGELOG.md)
 - [Roadmap](docs/ROADMAP.md)
+- [Contribuir](CONTRIBUTING.md)
+- [Seguridad](SECURITY.md)
 
 ## Aviso legal
 
