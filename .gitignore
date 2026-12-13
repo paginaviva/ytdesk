@@ -1,0 +1,23 @@
+# Secretos y configuración local
+.env
+config.json
+logs/
+PENDIENTES.md
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Descargas y restos
+*.part
+*.ytdl
+*.mp3
+*.m4a
+*.mp4
+*.mkv
+*.webm
+*.wav
+*.vtt
+*.srt

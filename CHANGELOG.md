@@ -1,0 +1,52 @@
+# Changelog
+
+## [0.3.3] - 2026-12-13
+
+### Cambiado
+- Ruta de descargas por defecto portable: `~/Descargas/descargador-yt` mediante `os.path.expanduser`.
+- Documentación de publicación: `INSTALL`, guía de usuario, documentación técnica, roadmap, licencia MIT y plantilla de lanzador.
+
+## [0.3.2] - 2026-12-13
+
+### Cambiado
+- Lista de «Pistas de audio» limitada a Español, Catalán, Gallego, Portugués, Inglés e Italiano, como casillas de verificación.
+- Se prefiere el código `es-ES` cuando está disponible.
+
+### Corregido
+- Icono coherente en escritorio y dock: `WM_CLASS`/`StartupWMClass` = `YtDesk` y mismo icono de tema (`applications-multimedia`).
+
+### Verificado
+- MKV multi-audio con pistas `eng`/Inglés y `spa`/Español: contenido distinto (MD5), ambas decodifican y VLC inicia reproducción con cada idioma.
+
+## [0.3.1] - 2026-12-13
+
+### Corregido
+- Etiquetas de idioma del audio en vídeos de una sola pista (antes quedaban como `eng`; ahora se reetiquetan con el idioma descargado, p. ej. `spa`).
+- Validado sobre una copia del MP4 real: `eng` → `spa` / `Español`.
+
+### Mejorado
+- El log de verificación incluye ahora la duración esperada y la tolerancia aplicada.
+
+## [0.3.0] - 2026-12-13
+
+### Añadido
+- Nombre de aplicación **YtDesk** y versión visible en el título.
+- Log rotativo en `logs/ytdesk.log` dentro del proyecto y botón **Abrir log**.
+- Registro de entorno (yt-dlp, ffmpeg, node), comando ejecutado, fases, métricas y errores.
+- Solver JavaScript remoto (`--remote-components ejs:github`) y reintentos de red.
+- Comprobación de espacio libre antes de descargar.
+- Verificación estricta: duración frente al original (`max(2 s, 1 %)`), pistas esperadas y decodificación real.
+- Selección múltiple de pistas de audio, `--audio-multistreams` y salida MKV cuando hay varias.
+- Corrección de etiquetas de idioma/título de las pistas de audio sin recodificar.
+- Documentación (`README.md`) y este `CHANGELOG.md`.
+
+### Corregido
+- MP3 truncados o fallidos por retos JS de YouTube sin solver.
+- Descargas dadas por válidas sin comprobar duración ni integridad.
+- Etiquetas de audio incorrectas en archivos multi-audio.
+- Configuración y log consolidados dentro del proyecto; se eliminan los directorios antiguos en `~/.config` y `~/.local/share`.
+
+### Notas
+- Los subtítulos se incrustan siempre en vídeo; los archivos sueltos se eliminan.
+- Si la verificación falla, no se limpian los archivos y se registra el fallo.
+- VLC Android reproduce correctamente MKV con varias pistas de audio.

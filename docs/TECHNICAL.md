@@ -1,0 +1,111 @@
+# Documentación técnica de YtDesk
+
+## 1. Arquitectura
+
+YtDesk es una aplicación de un solo archivo (`descargador_yt.py`) con tres capas:
+
+1. **Interfaz GTK3**: ventana, controles, progreso, log en pantalla y diálogos.
+2. **Lógica de descarga**: construye y ejecuta el comando de `yt-dlp` en un hilo, sin bloquear la UI.
+3. **Verificación y postproceso**: comprueba el archivo final, corrige etiquetas de audio y limpia residuos.
+
+No usa dependencias Python externas: solo biblioteca estándar y PyGObject (`gi`).
+
+## 2. Flujo de una descarga
+
+1. Al salir del campo URL se ejecuta `yt-dlp -J` para obtener metadatos.
+2. `_start_download()` valida la entrada, comprueba espacio libre y construye el comando.
+3. `_worker()` lanza `yt-dlp` con `start_new_session=True` y lee su salida línea a línea.
+4. Al terminar, `_on_finished()`:
+   - localiza los archivos nuevos;
+   - verifica duración, pistas y decodificación;
+   - reetiqueta pistas de audio si es vídeo;
+   - limpia residuos solo si la verificación es correcta;
+   - actualiza el estado y el log.
+
+## 3. Comando de yt-dlp
+
+Opciones comunes:
+
+- `--newline`, `--no-color`;
+- `--remote-components ejs:github` (solver JS remoto);
+- `--retries 10`, `--fragment-retries 10`, `--retry-sleep 3`;
+- `--js-runtimes node:<ruta>` si hay node;
+- `-P <destino> -o "%(title)s [%(id)s].%(ext)s"`.
+
+Vídeo:
+
+```text
+-f "bv*[height<=N]+ba[language=xx]+ba[language=yy]/b[height<=N]"
+--merge-output-format mp4|mkv
+[--remux-video mp4]
+[--audio-multistreams]        (si hay más de una pista)
+```
+
+Audio:
+
+```text
+-f "ba[language=xx]" -x --audio-format m4a
+-f "ba[language=xx]" -x --audio-format mp3 --audio-quality <valor>
+```
+
+Subtítulos (solo vídeo):
+
+```text
+--write-subs --write-auto-subs --embed-subs
+--sub-langs es,es-en,en
+--sleep-subtitles 1 --sleep-requests 0.5 --ignore-errors
+```
+
+Se usan códigos exactos de subtítulos para evitar descargar cientos de traducciones automáticas.
+
+## 4. Verificación
+
+`verify_outputs(paths, kind, expected_duration, expected_audio, expect_subs)`:
+
+- `probe_media()`: `ffprobe -print_format json -show_format -show_streams`.
+- Duración: `abs(actual - esperada) <= max(2 s, 1 %)`.
+- Pistas: vídeo ≥ 1, audio ≥ esperadas; audio solo: 1 pista de audio y 0 de vídeo.
+- Subtítulos ausentes: aviso, no error (para no descartar un vídeo válido por límites de YouTube).
+- `decode_test()`: audio completo; vídeo primeros y últimos 10 s con `ffmpeg -f null -`.
+
+La falta de subtítulos se registra como aviso; cualquier fallo de duración, pistas o decodificación es error y conserva los archivos.
+
+## 5. Multi-audio y etiquetas
+
+- `audio_track_options()` agrupa por idioma base y limita a Español, Catalán, Gallego, Portugués, Inglés e Italiano. Prefiere `es-ES` cuando existe.
+- La UI usa casillas (`Gtk.CheckButton`) en un `Gtk.ScrolledWindow`.
+- Con varias pistas se añade `--audio-multistreams` y se genera MKV.
+- `retag_audio_tracks()` rehace el contenedor con `-c copy` y fija `language` y `title`/`handler_name` por pista, sin recodificar.
+
+## 6. Logging y diagnóstico
+
+- `logging.RotatingFileHandler` en `logs/ytdesk.log` (1 MB × 3).
+- Registra entorno (yt-dlp, ffmpeg, node), comandos, fases, métricas de verificación y errores con cola de yt-dlp.
+- La UI mantiene además un buffer de las últimas líneas en pantalla.
+
+## 7. Configuración
+
+- `config.json` en el directorio del proyecto.
+- Claves: `dest_dir`, `type`, `resolution`, `mp3_quality`, `subtitles`, `playlist`.
+- `resolve_dest_dir()` descarta rutas temporales o vacías y usa `~/Descargas/descargador-yt`.
+
+## 8. Versionado
+
+- `APP_VERSION` en el código y título de ventana.
+- `CHANGELOG.md` con historial.
+- Etiquetas Git y releases en GitHub.
+
+## 9. Pruebas
+
+```bash
+python3 -m unittest discover -s tests -v
+```
+
+Cubren URL, residuos, subtítulos, agrupación de idiomas, estimación de tamaño y limpieza.
+
+## 10. Limitaciones
+
+- YouTube puede limitar peticiones (403/429); los reintentos y el solver reducen el impacto.
+- Audio Opus dentro de MP4/MKV: VLC lo reproduce; otros reproductores antiguos pueden no.
+- En listas de reproducción, la verificación por elemento depende de los metadatos disponibles.
+- `--ignore-errors` permite que un fallo de subtítulos no aborte el vídeo; la verificación estricta evita dar por bueno un archivo inválido.

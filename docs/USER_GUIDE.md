@@ -1,0 +1,104 @@
+# Guía de usuario de YtDesk
+
+## 1. Abrir la aplicación
+
+Desde una terminal:
+
+```bash
+python3 descargador_yt.py
+```
+
+O con el lanzador de escritorio, si lo has instalado (ver [INSTALL](../INSTALL)).
+
+## 2. Interfaz
+
+La ventana se organiza de arriba abajo:
+
+1. **URL**: enlace del vídeo o de la lista.
+2. **Tipo**: Vídeo MP4, Audio M4A o Audio MP3.
+3. **Resolución**: solo para vídeo (máxima, 2160p, 1440p, 1080p, 720p, 480p, 360p).
+4. **Calidad MP3**: solo para Audio MP3 (VBR ~V0, 320, 256, 192, 128 kbps).
+5. **Pistas de audio**: casillas con los idiomas disponibles.
+6. **Subtítulos**: solo para vídeo (Español + original, solo español, solo original).
+7. **Carpeta**: destino de las descargas.
+8. **Lista de reproducción**: marca si quieres descargar la lista completa.
+9. Botones **Descargar**, **Cancelar**, **Nueva descarga** y **Abrir log**.
+10. Barra de progreso y registro de actividad.
+
+Al salir del campo URL se consultan título, canal, duración y tamaño aproximado.
+
+## 3. Descargar un vídeo
+
+1. Pega la URL.
+2. Elige **Vídeo MP4**.
+3. Selecciona la resolución.
+4. Deja «Original / predeterminado» si no necesitas otra pista.
+5. Elige los subtítulos.
+6. Pulsa **Descargar**.
+
+El archivo se guarda como `Título [ID].mp4`.
+
+### Varias pistas de audio
+
+Marca una o varias casillas de **Pistas de audio**. Con más de una:
+
+- el archivo final será **MKV** (recomendado para VLC);
+- cada pista queda etiquetada con su idioma y nombre;
+- en VLC puedes cambiar de pista desde *Audio → Pista de audio*.
+
+La lista solo muestra Español, Catalán, Gallego, Portugués, Inglés e Italiano cuando están disponibles en el vídeo. «Original / predeterminado» siempre representa la pista principal.
+
+## 4. Descargar solo audio
+
+- **Audio M4A**: conserva el audio original sin recodificar (recomendado para calidad).
+- **Audio MP3**: recodifica; elige la calidad antes de descargar.
+
+El archivo se guarda como `Título [ID].m4a` o `.mp3`.
+
+## 5. Subtítulos
+
+En vídeo, YtDesk descarga y **incrusta** los subtítulos. Opciones:
+
+- **Español + original (recomendado)**: intenta español y el idioma original.
+- **Solo español**.
+- **Solo original**.
+
+Los archivos sueltos de subtítulos se borran tras incrustarlos. Si YouTube limita la descarga (HTTP 429), el vídeo se conserva y se muestra un aviso.
+
+## 6. Verificación
+
+Antes de marcar la descarga como válida, YtDesk comprueba:
+
+- que el archivo existe, no está vacío y es legible;
+- que la duración coincide con la original (tolerancia `max(2 s, 1 %)`);
+- que están las pistas esperadas;
+- que el archivo decodifica sin errores.
+
+Estados posibles:
+
+- **Descarga completada y verificada. Archivo listo.**
+- **Descarga completada y verificada, con avisos.** (por ejemplo, sin subtítulos)
+- **Error: … No se limpiaron los archivos.**
+
+En caso de error, los archivos se conservan para diagnóstico y el fallo queda en el log.
+
+## 7. Cancelar y nueva descarga
+
+- **Cancelar** detiene yt-dlp y ffmpeg y limpia los residuos de esa descarga.
+- **Nueva descarga** limpia residuos, vacía el campo URL y deja la app lista para otra descarga sin reiniciar.
+
+## 8. Log
+
+El log está en `logs/ytdesk.log` dentro del proyecto. Puedes abrirlo con el botón **Abrir log**. Incluye versión, herramientas, URL, opciones, comando, fases, métricas de verificación y errores.
+
+## 9. Problemas frecuentes
+
+- **Falla la descarga:** actualiza yt-dlp (`pipx upgrade yt-dlp`) y comprueba `node` o `deno`.
+- **No hay MP3 ni fusión de alta resolución:** revisa `ffmpeg` y `ffprobe`.
+- **No se incrustan subtítulos:** puede ser un límite temporal de YouTube; revisa el aviso y el log.
+- **VLC no muestra los idiomas:** usa el archivo MKV generado con multi-audio; en VLC, *Audio → Pista de audio*.
+- **La app no abre:** comprueba GTK3/PyGObject con `python3 -c "import gi"`.
+
+## 10. Aviso legal
+
+Descarga únicamente contenido sobre el que tengas derechos o permiso. No redistribuyas lo descargado. Consulta el aviso legal del [README](../README.md).

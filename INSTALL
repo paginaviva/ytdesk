@@ -1,0 +1,104 @@
+# Instalación de YtDesk
+
+YtDesk es una aplicación Python con GUI GTK3. No necesita paquetes Python adicionales: usa la biblioteca estándar y PyGObject del sistema.
+
+## 1. Requisitos del sistema
+
+### Debian, Ubuntu y Linux Mint
+
+```bash
+sudo apt update
+sudo apt install -y python3 python3-gi gir1.2-gtk-3.0 ffmpeg
+```
+
+### Fedora
+
+```bash
+sudo dnf install -y python3 python3-gobject gtk3 ffmpeg
+```
+
+### Arch Linux
+
+```bash
+sudo pacman -S --needed python python-gobject gtk3 ffmpeg
+```
+
+## 2. Instalar yt-dlp actualizado
+
+Se recomienda `pipx` para tener una versión reciente sin tocar el Python del sistema:
+
+```bash
+sudo apt install -y pipx        # Debian/Ubuntu/Mint
+pipx ensurepath
+pipx install yt-dlp
+```
+
+Alternativas: binario oficial de yt-dlp o el paquete de tu distribución (puede estar desactualizado).
+
+Actualización periódica:
+
+```bash
+pipx upgrade yt-dlp
+```
+
+## 3. Runtime JavaScript (node o deno)
+
+yt-dlp lo usa para resolver los retos de YouTube. Instala uno de los dos:
+
+```bash
+sudo apt install -y nodejs       # opción con node
+# o
+# instala deno desde https://deno.com/
+```
+
+YtDesk detecta `node` en el PATH o en `~/.nvm` y lo pasa a yt-dlp como `--js-runtimes node`.
+
+## 4. Obtener el proyecto
+
+```bash
+git clone https://github.com/paginaviva/ytdesk.git
+cd ytdesk
+```
+
+O descarga el código desde la página de releases.
+
+## 5. Ejecutar
+
+```bash
+python3 descargador_yt.py
+```
+
+La primera vez crea:
+
+- `config.json` en el directorio del proyecto (configuración local);
+- `logs/ytdesk.log` (log rotativo).
+
+La carpeta de descargas por defecto es `~/Descargas/descargador-yt` y puede cambiarse desde la interfaz.
+
+## 6. Lanzador de escritorio (opcional)
+
+Copia la plantilla y ajusta las rutas:
+
+```bash
+cp packaging/ytdesk.desktop ~/.local/share/applications/ytdesk.desktop
+sed -i "s|/RUTA/AL/PROYECTO|$PWD|g" ~/.local/share/applications/ytdesk.desktop
+chmod +x ~/.local/share/applications/ytdesk.desktop
+```
+
+También puedes copiarlo al escritorio. Si tu escritorio lo pide, marca «Confiar y lanzar».
+
+## 7. Comprobación
+
+```bash
+yt-dlp --version
+ffmpeg -version
+node --version   # o deno --version
+python3 -c "import gi; gi.require_version('Gtk','3.0'); print('GTK3 OK')"
+```
+
+## Problemas frecuentes
+
+- **No descarga o error 403/429:** actualiza yt-dlp (`pipx upgrade yt-dlp`) y comprueba que hay un runtime JS disponible.
+- **No convierte a MP3 o no fusiona alta resolución:** falta `ffmpeg`/`ffprobe`.
+- **No abre la ventana:** falta PyGObject/GTK3 (`python3-gi`, `gir1.2-gtk-3.0`).
+- **Permisos:** el directorio del proyecto debe permitir crear `config.json` y `logs/`.

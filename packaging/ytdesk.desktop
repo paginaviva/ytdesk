@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=YtDesk
+Comment=Descarga vídeos y audio de YouTube con yt-dlp
+Exec=python3 /RUTA/AL/PROYECTO/descargador_yt.py
+Path=/RUTA/AL/PROYECTO
+Icon=applications-multimedia
+Terminal=false
+Categories=AudioVideo;Video;Network;
+StartupNotify=true
+StartupWMClass=YtDesk
