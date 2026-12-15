@@ -12,17 +12,17 @@ O con el lanzador de escritorio, si lo has instalado (ver [INSTALL](../INSTALL))
 
 ## 2. Interfaz
 
-La ventana se organiza de arriba abajo:
+La ventana se organiza de arriba abajo (todos los nombres de campo se muestran en negrita):
 
 1. **URL**: enlace del vídeo o de la lista.
 2. **Nombre del vídeo**: justo debajo de la URL se muestra el título (en negrita), canal, duración y tamaño aproximado (hasta 3 líneas). Se actualiza al salir del campo URL.
-3. **Tipo**: Vídeo MP4, Audio M4A o Audio MP3.
-4. **Resolución**: solo para vídeo (máxima, 2160p, 1440p, 1080p, 720p, 480p, 360p).
-5. **Calidad MP3**: solo para Audio MP3 (VBR ~V0, 320, 256, 192, 128 kbps).
-6. **Pistas de audio**: casillas con los idiomas disponibles.
-7. **Subtítulos**: solo para vídeo (Español + original, solo español, solo original).
-8. **Carpeta**: destino de las descargas.
-9. **Incluir lista de reproducción completa**: al marcarlo, el texto se muestra en negrita para avisar.
+3. **Incluir lista de reproducción completa**: casilla justo después del título; al marcarla, su texto se muestra en negrita para avisar.
+4. **Tipo de descarga**: Vídeo MP4, Audio M4A o Audio MP3.
+5. **Resolución**: solo para vídeo (máxima, 2160p, 1440p, 1080p, 720p, 480p, 360p).
+6. **Calidad MP3**: solo para Audio MP3 (VBR ~V0, 320, 256, 192, 128 kbps).
+7. **Pistas de audio**: casillas con los idiomas disponibles.
+8. **Subtítulos**: solo para vídeo (Español + original, solo español, solo original).
+9. **Carpeta**: destino de las descargas.
 10. Botones **Descargar**, **Cancelar**, **Nueva descarga** y **Abrir log**.
 11. Barra de progreso y registro de actividad.
 
@@ -42,7 +42,7 @@ La ventana se organiza de arriba abajo:
 ## 3. Descargar un vídeo
 
 1. Pega la URL.
-2. Elige **Vídeo MP4**.
+2. Elige **Tipo de descarga** → **Vídeo MP4**.
 3. Selecciona la resolución.
 4. Deja «Original / predeterminado» si no necesitas otra pista.
 5. Elige los subtítulos.

@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.5.1] - 2026-12-15
+
+### Cambiado
+- Checkbox «Incluir lista de reproducción completa» movido justo después del título del vídeo y antes del campo de tipo.
+- Campo «Tipo» renombrado a «Tipo de descarga».
+- Nombres de todos los campos en negrita (URL, Tipo de descarga, Resolución, Calidad MP3, Pista(s) de audio, Subtítulos y Carpeta).
+
+### Documentación
+- Guía de usuario actualizada con el nuevo orden y la nomenclatura.
+
 ## [0.5.0] - 2026-12-15
 
 ### Cambiado

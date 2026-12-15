@@ -24,7 +24,7 @@ gi.require_version("Gtk", "3.0")
 from gi.repository import Gdk, GLib, Gtk, Pango  # noqa: E402
 
 APP_NAME = "YtDesk"
-APP_VERSION = "0.5.0"
+APP_VERSION = "0.5.1"
 APP_TITLE = "{} v{}".format(APP_NAME, APP_VERSION)
 PROJECT_DIR = os.path.dirname(os.path.abspath(__file__))
 ICON_NAME = "applications-multimedia"
@@ -844,6 +844,12 @@ def ui_state_flags(state):
     }
 
 
+def bold_label(text):
+    label = Gtk.Label(xalign=0)
+    label.set_markup("<b>{}</b>".format(GLib.markup_escape_text(text)))
+    return label
+
+
 def install_css():
     global _CSS_INSTALLED
     if _CSS_INSTALLED:
@@ -931,7 +937,7 @@ class DownloaderApp(Gtk.Window):
         grid = Gtk.Grid(column_spacing=10, row_spacing=8)
         outer.pack_start(grid, False, False, 0)
 
-        url_label = Gtk.Label(label="URL:", xalign=0)
+        url_label = bold_label("URL:")
         grid.attach(url_label, 0, 0, 1, 1)
         self.url_entry = Gtk.Entry()
         self.url_entry.set_hexpand(True)
@@ -952,17 +958,21 @@ class DownloaderApp(Gtk.Window):
         self.info_label.set_hexpand(True)
         grid.attach(self.info_label, 0, 1, 2, 1)
 
-        type_label = Gtk.Label(label="Tipo:", xalign=0)
-        grid.attach(type_label, 0, 2, 1, 1)
+        self.playlist_check = Gtk.CheckButton(label=PLAYLIST_LABEL)
+        self.playlist_check.connect("toggled", self._on_playlist_toggled)
+        grid.attach(self.playlist_check, 1, 2, 1, 1)
+
+        type_label = bold_label("Tipo de descarga:")
+        grid.attach(type_label, 0, 3, 1, 1)
         self.type_combo = Gtk.ComboBoxText()
         for item in TYPES:
             self.type_combo.append_text(item)
         self.type_combo.set_active(0)
         self.type_combo.connect("changed", self._on_type_changed)
-        grid.attach(self.type_combo, 1, 2, 1, 1)
+        grid.attach(self.type_combo, 1, 3, 1, 1)
 
-        res_label = Gtk.Label(label="Resolución:", xalign=0)
-        grid.attach(res_label, 0, 3, 1, 1)
+        res_label = bold_label("Resolución:")
+        grid.attach(res_label, 0, 4, 1, 1)
         self.res_combo = Gtk.ComboBoxText()
         for item in RESOLUTIONS:
             self.res_combo.append_text(item)
@@ -971,10 +981,10 @@ class DownloaderApp(Gtk.Window):
             "Calidad de descarga en vídeo. Solo se aplica a Vídeo MP4."
         )
         self.res_combo.connect("changed", lambda *_: self._render_info())
-        grid.attach(self.res_combo, 1, 3, 1, 1)
+        grid.attach(self.res_combo, 1, 4, 1, 1)
 
-        mp3_label = Gtk.Label(label="Calidad MP3:", xalign=0)
-        grid.attach(mp3_label, 0, 4, 1, 1)
+        mp3_label = bold_label("Calidad MP3:")
+        grid.attach(mp3_label, 0, 5, 1, 1)
         self.mp3_combo = Gtk.ComboBoxText()
         for item in MP3_QUALITIES:
             self.mp3_combo.append_text(item)
@@ -983,10 +993,10 @@ class DownloaderApp(Gtk.Window):
             "Tasa de bits del MP3. Solo se aplica a Audio MP3."
         )
         self.mp3_combo.connect("changed", lambda *_: self._render_info())
-        grid.attach(self.mp3_combo, 1, 4, 1, 1)
+        grid.attach(self.mp3_combo, 1, 5, 1, 1)
 
-        self.audio_label = Gtk.Label(label="Pistas de audio:", xalign=0)
-        grid.attach(self.audio_label, 0, 5, 1, 1)
+        self.audio_label = bold_label("Pistas de audio:")
+        grid.attach(self.audio_label, 0, 6, 1, 1)
         self.audio_scroller = Gtk.ScrolledWindow()
         self.audio_scroller.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
         self.audio_scroller.set_size_request(-1, 90)
@@ -999,10 +1009,10 @@ class DownloaderApp(Gtk.Window):
         self.audio_original_check = None
         self.audio_original_code = None
         self._reset_audio_langs()
-        grid.attach(self.audio_scroller, 1, 5, 1, 1)
+        grid.attach(self.audio_scroller, 1, 6, 1, 1)
 
-        subs_label = Gtk.Label(label="Subtítulos:", xalign=0)
-        grid.attach(subs_label, 0, 6, 1, 1)
+        subs_label = bold_label("Subtítulos:")
+        grid.attach(subs_label, 0, 7, 1, 1)
         self.sub_combo = Gtk.ComboBoxText()
         for item in SUBTITLE_OPTIONS:
             self.sub_combo.append_text(item)
@@ -1010,10 +1020,10 @@ class DownloaderApp(Gtk.Window):
         self.sub_combo.set_tooltip_text(
             "Se descargan y se incrustan siempre en el vídeo MP4."
         )
-        grid.attach(self.sub_combo, 1, 6, 1, 1)
+        grid.attach(self.sub_combo, 1, 7, 1, 1)
 
-        folder_label = Gtk.Label(label="Carpeta:", xalign=0)
-        grid.attach(folder_label, 0, 7, 1, 1)
+        folder_label = bold_label("Carpeta:")
+        grid.attach(folder_label, 0, 8, 1, 1)
         folder_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
         self.folder_display = Gtk.Label(label="", xalign=0)
         self.folder_display.set_ellipsize(Pango.EllipsizeMode.MIDDLE)
@@ -1022,11 +1032,7 @@ class DownloaderApp(Gtk.Window):
         self.folder_button = Gtk.Button(label="Elegir…")
         self.folder_button.connect("clicked", self._choose_folder)
         folder_box.pack_start(self.folder_button, False, False, 0)
-        grid.attach(folder_box, 1, 7, 1, 1)
-
-        self.playlist_check = Gtk.CheckButton(label=PLAYLIST_LABEL)
-        self.playlist_check.connect("toggled", self._on_playlist_toggled)
-        grid.attach(self.playlist_check, 1, 8, 1, 1)
+        grid.attach(folder_box, 1, 8, 1, 1)
 
         actions = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
         outer.pack_start(actions, False, False, 0)
@@ -1079,8 +1085,11 @@ class DownloaderApp(Gtk.Window):
         self.mp3_combo.set_sensitive(idle and kind == "Audio MP3")
         self.sub_combo.set_sensitive(idle and kind == "Vídeo MP4")
         self.audio_scroller.set_sensitive(idle)
-        self.audio_label.set_text(
+        audio_text = (
             "Pistas de audio:" if kind == "Vídeo MP4" else "Pista de audio:"
+        )
+        self.audio_label.set_markup(
+            "<b>{}</b>".format(GLib.markup_escape_text(audio_text))
         )
 
     def _set_green(self, button, active):
