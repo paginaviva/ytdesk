@@ -57,6 +57,68 @@ class CoreTests(unittest.TestCase):
         self.assertNotIn("de", codes)
         self.assertNotIn("ko", codes)
 
+    def test_audio_selection_audio_vs_video(self):
+        self.assertEqual(
+            d.resolve_audio_selection(True, "en-US", [], False), ["en-US"]
+        )
+        self.assertEqual(
+            d.resolve_audio_selection(False, "en-US", ["es-419"], False),
+            ["es-419"],
+        )
+        self.assertEqual(
+            d.resolve_audio_selection(True, "en-US", ["es-419"], False),
+            ["es-419"],
+        )
+        self.assertEqual(
+            d.resolve_audio_selection(True, "en-US", ["es-419"], True),
+            ["en-US", "es-419"],
+        )
+        self.assertEqual(
+            d.resolve_audio_selection(False, "en-US", [], True), ["en-US"]
+        )
+
+    def test_build_command_audio_language(self):
+        for kind in ("Audio MP3", "Audio M4A"):
+            cmd = d.build_command(
+                "https://youtu.be/x",
+                kind,
+                "1080p",
+                False,
+                "/tmp",
+                "128 kbps",
+                ["es-419"],
+                None,
+                "mp4",
+            )
+            self.assertEqual(cmd[cmd.index("-f") + 1], "ba[language=es-419]")
+
+        cmd = d.build_command(
+            "https://youtu.be/x",
+            "Audio MP3",
+            "1080p",
+            False,
+            "/tmp",
+            "128 kbps",
+            [None],
+            None,
+            "mp4",
+        )
+        self.assertEqual(cmd[cmd.index("-f") + 1], "ba")
+
+        cmd = d.build_command(
+            "https://youtu.be/x",
+            "Vídeo MP4",
+            "360p",
+            False,
+            "/tmp",
+            "128 kbps",
+            ["en-US", "es-419"],
+            None,
+            None,
+        )
+        self.assertIn("--audio-multistreams", cmd)
+        self.assertIn("mkv", cmd)
+
     def test_mp3_size_estimate(self):
         info = {"duration": 100}
         size = d.estimate_size(

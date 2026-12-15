@@ -50,8 +50,18 @@ La lista solo muestra Español, Catalán, Gallego, Portugués, Inglés e Italian
 
 ## 4. Descargar solo audio
 
-- **Audio M4A**: conserva el audio original sin recodificar (recomendado para calidad).
+- **Audio M4A**: conserva el audio sin recodificar (recomendado para calidad).
 - **Audio MP3**: recodifica; elige la calidad antes de descargar.
+
+### Elegir el idioma del audio
+
+Cuando el vídeo tiene varias pistas (doblajes), la lista **Pista de audio** permite elegir cuál extraer:
+
+- En **Audio MP3** y **Audio M4A** la selección es **única**: marcar un idioma desmarca «Original / predeterminado» y viceversa.
+- Por defecto se usa la pista original.
+- En **Vídeo MP4** se pueden marcar varias pistas (se genera MKV con todas).
+
+La lista solo muestra los idiomas disponibles en el vídeo. Si eliges un idioma alternativo, el MP3/M4A resultante contiene esa pista.
 
 El archivo se guarda como `Título [ID].m4a` o `.mp3`.
 

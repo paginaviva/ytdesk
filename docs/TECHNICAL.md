@@ -74,7 +74,12 @@ La falta de subtítulos se registra como aviso; cualquier fallo de duración, pi
 
 - `audio_track_options()` agrupa por idioma base y limita a Español, Catalán, Gallego, Portugués, Inglés e Italiano. Prefiere `es-ES` cuando existe.
 - La UI usa casillas (`Gtk.CheckButton`) en un `Gtk.ScrolledWindow`.
-- Con varias pistas se añade `--audio-multistreams` y se genera MKV.
+- `resolve_audio_selection()` decide la selección efectiva:
+  - vídeo: multiselección (original + alternativas);
+  - audio (MP3/M4A): una sola pista (el idioma alternativo marcado o, si no, el original).
+- En audio, los toggles de las casillas son mutuamente excluyentes; al cambiar el tipo se ajusta la selección. `_on_audio_check_toggled` evita dejar cero pistas activas.
+- Con varias pistas de vídeo se añade `--audio-multistreams` y se genera MKV.
+- Para audio se usa `-f "ba[language=<código>]"` o `ba` si es original sin código.
 - `retag_audio_tracks()` rehace el contenedor con `-c copy` y fija `language` y `title`/`handler_name` por pista, sin recodificar.
 
 ## 6. Logging y diagnóstico

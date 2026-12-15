@@ -22,6 +22,7 @@
 - Metadatos al pegar la URL: título, canal, duración y tamaño aproximado.
 - Resoluciones: máxima disponible, 2160p, 1440p, 1080p, 720p, 480p y 360p.
 - Audio: M4A sin recodificar o MP3 a VBR/320/256/192/128 kbps.
+- Elección de pista de audio (original o idioma alternativo disponible) también al extraer M4A y MP3.
 - Pistas de audio alternativas limitadas a Español, Catalán, Gallego, Portugués, Inglés e Italiano.
 - Multi-audio con `--audio-multistreams` y corrección de etiquetas de idioma/título sin recodificar.
 - Subtítulos en Español + original, solo español o solo original, siempre incrustados.

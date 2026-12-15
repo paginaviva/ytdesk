@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.4.0] - 2026-12-13
+
+### Añadido
+- Selección de pista de audio (original o idioma alternativo disponible) al extraer **Audio MP3** y **Audio M4A**.
+- En audio la selección es única (un archivo por descarga); en vídeo se mantiene la multiselección.
+
+### Mejorado
+- La UI cambia entre «Pistas de audio» (vídeo) y «Pista de audio» (audio) y ajusta la selección al cambiar de tipo.
+- Nueva función `resolve_audio_selection()` y pruebas unitarias para selección y comandos de audio con idioma.
+
+### Verificado
+- MP3 en español y en inglés del mismo vídeo multi-audio: duración correcta, verificación OK y PCM distinto (pistas realmente distintas).
+- M4A en español: verificación OK con `ba[language=es-419]`.
+
 ## [0.3.4] - 2026-12-13
 
 ### Documentación

@@ -24,7 +24,7 @@ gi.require_version("Gtk", "3.0")
 from gi.repository import GLib, Gtk, Pango  # noqa: E402
 
 APP_NAME = "YtDesk"
-APP_VERSION = "0.3.4"
+APP_VERSION = "0.4.0"
 APP_TITLE = "{} v{}".format(APP_NAME, APP_VERSION)
 PROJECT_DIR = os.path.dirname(os.path.abspath(__file__))
 ICON_NAME = "applications-multimedia"
@@ -601,6 +601,26 @@ def audio_track_options(info):
     return original_code, options
 
 
+def resolve_audio_selection(original_active, original_code, checked_codes, is_video):
+    """Devuelve la lista efectiva de pistas de audio seleccionadas.
+
+    En vídeo se permiten varias pistas. En audio (MP3/M4A) solo una: si hay
+    algún idioma alternativo marcado se usa ese; si no, la pista original.
+    """
+    checked = list(checked_codes or [])
+    if is_video:
+        codes = []
+        if original_active:
+            codes.append(original_code)
+        codes.extend(checked)
+        if not codes:
+            codes = [original_code]
+        return codes
+    if checked:
+        return [checked[0]]
+    return [original_code]
+
+
 def audio_size_for_language(info, code):
     best = 0
     for fmt in info.get("formats") or []:
@@ -831,6 +851,7 @@ class DownloaderApp(Gtk.Window):
         self._already_file = None
         self._audio_tracks = []
         self._container = None
+        self._audio_updating = False
         self._tail = collections.deque(maxlen=200)
 
         config = load_config()
@@ -907,8 +928,8 @@ class DownloaderApp(Gtk.Window):
         self.mp3_combo.connect("changed", lambda *_: self._render_info())
         grid.attach(self.mp3_combo, 1, 3, 1, 1)
 
-        audio_label = Gtk.Label(label="Pistas de audio:", xalign=0)
-        grid.attach(audio_label, 0, 4, 1, 1)
+        self.audio_label = Gtk.Label(label="Pistas de audio:", xalign=0)
+        grid.attach(self.audio_label, 0, 4, 1, 1)
         self.audio_scroller = Gtk.ScrolledWindow()
         self.audio_scroller.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
         self.audio_scroller.set_size_request(-1, 90)
@@ -998,6 +1019,7 @@ class DownloaderApp(Gtk.Window):
 
     def _on_type_changed(self, *_):
         self._update_option_sensitivity()
+        self._enforce_audio_selection_mode()
         self._render_info()
 
     def _update_option_sensitivity(self):
@@ -1007,6 +1029,9 @@ class DownloaderApp(Gtk.Window):
         self.mp3_combo.set_sensitive(idle and kind == "Audio MP3")
         self.sub_combo.set_sensitive(idle and kind == "Vídeo MP4")
         self.audio_scroller.set_sensitive(idle)
+        self.audio_label.set_text(
+            "Pistas de audio:" if kind == "Vídeo MP4" else "Pista de audio:"
+        )
 
     def _on_url_focus_out(self, *_):
         self._request_info()
@@ -1046,11 +1071,11 @@ class DownloaderApp(Gtk.Window):
         self._clear_audio_checks()
         check = Gtk.CheckButton(label="Original / predeterminado")
         check.set_active(True)
-        check.connect("toggled", lambda *_: self._update_audio_summary())
+        check.connect("toggled", self._on_audio_check_toggled, None)
         self.audio_list.pack_start(check, False, False, 0)
         self.audio_original_check = check
         self.audio_list.show_all()
-        self._update_audio_summary()
+        self._enforce_audio_selection_mode()
 
     def _populate_audio_langs(self, info):
         current = {
@@ -1066,38 +1091,105 @@ class DownloaderApp(Gtk.Window):
         self.audio_original_code = original_code
         check = Gtk.CheckButton(label="Original / predeterminado")
         check.set_active(original_active)
-        check.connect("toggled", lambda *_: self._update_audio_summary())
+        check.connect("toggled", self._on_audio_check_toggled, None)
         self.audio_list.pack_start(check, False, False, 0)
         self.audio_original_check = check
         for code, label in options:
             item = Gtk.CheckButton(label="{} ({})".format(label, code))
             item.set_active(code in current)
-            item.connect("toggled", lambda *_: self._update_audio_summary())
+            item.connect("toggled", self._on_audio_check_toggled, code)
             self.audio_list.pack_start(item, False, False, 0)
             self.audio_checks[code] = item
         self.audio_list.show_all()
+        self._enforce_audio_selection_mode()
+
+    def _any_audio_active(self):
+        if self.audio_original_check and self.audio_original_check.get_active():
+            return True
+        return any(chk.get_active() for chk in self.audio_checks.values())
+
+    def _on_audio_check_toggled(self, widget, code):
+        if self._audio_updating:
+            return
+        is_video = self.type_combo.get_active_text() == "Vídeo MP4"
+        if not is_video and widget.get_active():
+            self._audio_updating = True
+            try:
+                if code is None:
+                    for chk in self.audio_checks.values():
+                        chk.set_active(False)
+                else:
+                    if self.audio_original_check:
+                        self.audio_original_check.set_active(False)
+                    for other_code, chk in self.audio_checks.items():
+                        if other_code != code:
+                            chk.set_active(False)
+            finally:
+                self._audio_updating = False
+        if not self._any_audio_active():
+            self._audio_updating = True
+            try:
+                if self.audio_original_check:
+                    self.audio_original_check.set_active(True)
+                else:
+                    widget.set_active(True)
+            finally:
+                self._audio_updating = False
+        self._update_audio_summary()
+
+    def _enforce_audio_selection_mode(self):
+        if self.type_combo.get_active_text() == "Vídeo MP4":
+            self._update_audio_summary()
+            return
+        active_alt = [
+            code for code, chk in self.audio_checks.items() if chk.get_active()
+        ]
+        original_active = bool(
+            self.audio_original_check and self.audio_original_check.get_active()
+        )
+        if active_alt and not original_active:
+            keep_code = active_alt[0]
+            keep_original = False
+        else:
+            keep_code = None
+            keep_original = True
+        self._audio_updating = True
+        try:
+            if self.audio_original_check:
+                self.audio_original_check.set_active(keep_original)
+            for code, chk in self.audio_checks.items():
+                chk.set_active((not keep_original) and code == keep_code)
+        finally:
+            self._audio_updating = False
         self._update_audio_summary()
 
     def _selected_audio_codes(self):
-        codes = []
-        if self.audio_original_check and self.audio_original_check.get_active():
-            codes.append(self.audio_original_code)
-        for code, chk in self.audio_checks.items():
-            if chk.get_active():
-                codes.append(code)
-        if not codes:
-            codes = [self.audio_original_code]
-        return codes
+        original_active = bool(
+            self.audio_original_check and self.audio_original_check.get_active()
+        )
+        checked = [
+            code for code, chk in self.audio_checks.items() if chk.get_active()
+        ]
+        is_video = self.type_combo.get_active_text() == "Vídeo MP4"
+        return resolve_audio_selection(
+            original_active, self.audio_original_code, checked, is_video
+        )
 
     def _update_audio_summary(self):
-        count = len(self._selected_audio_codes())
-        if count > 1:
-            self.audio_scroller.set_tooltip_text(
-                "{} pistas seleccionadas: se generará MKV.".format(count)
-            )
+        kind = self.type_combo.get_active_text()
+        if kind == "Vídeo MP4":
+            count = len(self._selected_audio_codes())
+            if count > 1:
+                self.audio_scroller.set_tooltip_text(
+                    "{} pistas seleccionadas: se generará MKV.".format(count)
+                )
+            else:
+                self.audio_scroller.set_tooltip_text(
+                    "Marca una o varias pistas. Con más de una se genera MKV."
+                )
         else:
             self.audio_scroller.set_tooltip_text(
-                "Marca una o varias pistas. Con más de una se genera MKV."
+                "Elige una pista de audio para el archivo final."
             )
 
     def _fetch_info(self, url, seq):
@@ -1214,8 +1306,6 @@ class DownloaderApp(Gtk.Window):
         include_playlist = self.playlist_check.get_active()
         dest_dir = self.last_dir
 
-        if kind != "Vídeo MP4":
-            selected_audio = selected_audio[:1]
         audio_tracks = []
         for code in selected_audio:
             if code is None:
