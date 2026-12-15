@@ -21,10 +21,10 @@ from urllib.parse import urlparse
 import gi
 
 gi.require_version("Gtk", "3.0")
-from gi.repository import GLib, Gtk, Pango  # noqa: E402
+from gi.repository import Gdk, GLib, Gtk, Pango  # noqa: E402
 
 APP_NAME = "YtDesk"
-APP_VERSION = "0.4.0"
+APP_VERSION = "0.5.0"
 APP_TITLE = "{} v{}".format(APP_NAME, APP_VERSION)
 PROJECT_DIR = os.path.dirname(os.path.abspath(__file__))
 ICON_NAME = "applications-multimedia"
@@ -830,6 +830,48 @@ def save_config(data):
         pass
 
 
+PLAYLIST_LABEL = "Incluir lista de reproducción completa"
+_CSS_INSTALLED = False
+
+
+def ui_state_flags(state):
+    """Devuelve qué controles se activan en cada estado de la interfaz."""
+    return {
+        "download": state == "ready",
+        "cancel": state == "downloading",
+        "new": state == "finished",
+        "inputs": state != "downloading",
+    }
+
+
+def install_css():
+    global _CSS_INSTALLED
+    if _CSS_INSTALLED:
+        return
+    provider = Gtk.CssProvider()
+    provider.load_from_data(
+        b"""
+        .green-action {
+            background-color: #2e7d32;
+            background-image: none;
+            color: #ffffff;
+        }
+        .green-action:hover {
+            background-color: #388e3c;
+        }
+        .green-action:active {
+            background-color: #1b5e20;
+        }
+        """
+    )
+    screen = Gdk.Screen.get_default()
+    if screen is not None:
+        Gtk.StyleContext.add_provider_for_screen(
+            screen, provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION
+        )
+    _CSS_INSTALLED = True
+
+
 class DownloaderApp(Gtk.Window):
     def __init__(self):
         super().__init__(title=APP_TITLE)
@@ -852,7 +894,11 @@ class DownloaderApp(Gtk.Window):
         self._audio_tracks = []
         self._container = None
         self._audio_updating = False
+        self._info_loading = False
+        self._has_finished = False
+        self.ui_state = "idle"
         self._tail = collections.deque(maxlen=200)
+        install_css()
 
         config = load_config()
         self.last_dir = resolve_dest_dir(config.get("dest_dir", DEFAULT_DIR))
@@ -874,6 +920,7 @@ class DownloaderApp(Gtk.Window):
         self.playlist_check.set_active(last_playlist)
         self._update_folder_label()
         self._update_option_sensitivity()
+        self._set_ui_state("idle")
 
         self.connect("destroy", self._on_destroy)
 
@@ -891,21 +938,31 @@ class DownloaderApp(Gtk.Window):
         self.url_entry.set_placeholder_text(
             "https://www.youtube.com/watch?v=..."
         )
-        self.url_entry.connect("activate", lambda *_: self._start_download())
+        self.url_entry.connect("activate", self._on_url_activate)
         self.url_entry.connect("focus-out-event", self._on_url_focus_out)
+        self.url_entry.connect("changed", self._on_url_changed)
         grid.attach(self.url_entry, 1, 0, 1, 1)
 
+        self.info_label = Gtk.Label(label="", xalign=0)
+        self.info_label.set_line_wrap(True)
+        self.info_label.set_line_wrap_mode(Pango.WrapMode.WORD_CHAR)
+        self.info_label.set_lines(3)
+        self.info_label.set_ellipsize(Pango.EllipsizeMode.END)
+        self.info_label.set_selectable(True)
+        self.info_label.set_hexpand(True)
+        grid.attach(self.info_label, 0, 1, 2, 1)
+
         type_label = Gtk.Label(label="Tipo:", xalign=0)
-        grid.attach(type_label, 0, 1, 1, 1)
+        grid.attach(type_label, 0, 2, 1, 1)
         self.type_combo = Gtk.ComboBoxText()
         for item in TYPES:
             self.type_combo.append_text(item)
         self.type_combo.set_active(0)
         self.type_combo.connect("changed", self._on_type_changed)
-        grid.attach(self.type_combo, 1, 1, 1, 1)
+        grid.attach(self.type_combo, 1, 2, 1, 1)
 
         res_label = Gtk.Label(label="Resolución:", xalign=0)
-        grid.attach(res_label, 0, 2, 1, 1)
+        grid.attach(res_label, 0, 3, 1, 1)
         self.res_combo = Gtk.ComboBoxText()
         for item in RESOLUTIONS:
             self.res_combo.append_text(item)
@@ -914,10 +971,10 @@ class DownloaderApp(Gtk.Window):
             "Calidad de descarga en vídeo. Solo se aplica a Vídeo MP4."
         )
         self.res_combo.connect("changed", lambda *_: self._render_info())
-        grid.attach(self.res_combo, 1, 2, 1, 1)
+        grid.attach(self.res_combo, 1, 3, 1, 1)
 
         mp3_label = Gtk.Label(label="Calidad MP3:", xalign=0)
-        grid.attach(mp3_label, 0, 3, 1, 1)
+        grid.attach(mp3_label, 0, 4, 1, 1)
         self.mp3_combo = Gtk.ComboBoxText()
         for item in MP3_QUALITIES:
             self.mp3_combo.append_text(item)
@@ -926,10 +983,10 @@ class DownloaderApp(Gtk.Window):
             "Tasa de bits del MP3. Solo se aplica a Audio MP3."
         )
         self.mp3_combo.connect("changed", lambda *_: self._render_info())
-        grid.attach(self.mp3_combo, 1, 3, 1, 1)
+        grid.attach(self.mp3_combo, 1, 4, 1, 1)
 
         self.audio_label = Gtk.Label(label="Pistas de audio:", xalign=0)
-        grid.attach(self.audio_label, 0, 4, 1, 1)
+        grid.attach(self.audio_label, 0, 5, 1, 1)
         self.audio_scroller = Gtk.ScrolledWindow()
         self.audio_scroller.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
         self.audio_scroller.set_size_request(-1, 90)
@@ -942,10 +999,10 @@ class DownloaderApp(Gtk.Window):
         self.audio_original_check = None
         self.audio_original_code = None
         self._reset_audio_langs()
-        grid.attach(self.audio_scroller, 1, 4, 1, 1)
+        grid.attach(self.audio_scroller, 1, 5, 1, 1)
 
         subs_label = Gtk.Label(label="Subtítulos:", xalign=0)
-        grid.attach(subs_label, 0, 5, 1, 1)
+        grid.attach(subs_label, 0, 6, 1, 1)
         self.sub_combo = Gtk.ComboBoxText()
         for item in SUBTITLE_OPTIONS:
             self.sub_combo.append_text(item)
@@ -953,10 +1010,10 @@ class DownloaderApp(Gtk.Window):
         self.sub_combo.set_tooltip_text(
             "Se descargan y se incrustan siempre en el vídeo MP4."
         )
-        grid.attach(self.sub_combo, 1, 5, 1, 1)
+        grid.attach(self.sub_combo, 1, 6, 1, 1)
 
         folder_label = Gtk.Label(label="Carpeta:", xalign=0)
-        grid.attach(folder_label, 0, 6, 1, 1)
+        grid.attach(folder_label, 0, 7, 1, 1)
         folder_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
         self.folder_display = Gtk.Label(label="", xalign=0)
         self.folder_display.set_ellipsize(Pango.EllipsizeMode.MIDDLE)
@@ -965,22 +1022,15 @@ class DownloaderApp(Gtk.Window):
         self.folder_button = Gtk.Button(label="Elegir…")
         self.folder_button.connect("clicked", self._choose_folder)
         folder_box.pack_start(self.folder_button, False, False, 0)
-        grid.attach(folder_box, 1, 6, 1, 1)
+        grid.attach(folder_box, 1, 7, 1, 1)
 
-        self.playlist_check = Gtk.CheckButton(
-            label="Incluir lista de reproducción completa"
-        )
-        grid.attach(self.playlist_check, 1, 7, 1, 1)
-
-        self.info_label = Gtk.Label(label="", xalign=0)
-        self.info_label.set_ellipsize(Pango.EllipsizeMode.END)
-        self.info_label.set_selectable(True)
-        outer.pack_start(self.info_label, False, False, 0)
+        self.playlist_check = Gtk.CheckButton(label=PLAYLIST_LABEL)
+        self.playlist_check.connect("toggled", self._on_playlist_toggled)
+        grid.attach(self.playlist_check, 1, 8, 1, 1)
 
         actions = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
         outer.pack_start(actions, False, False, 0)
         self.download_button = Gtk.Button(label="Descargar")
-        self.download_button.get_style_context().add_class("suggested-action")
         self.download_button.connect("clicked", lambda *_: self._start_download())
         actions.pack_start(self.download_button, False, False, 0)
         self.cancel_button = Gtk.Button(label="Cancelar")
@@ -1023,7 +1073,7 @@ class DownloaderApp(Gtk.Window):
         self._render_info()
 
     def _update_option_sensitivity(self):
-        idle = self.download_button.get_sensitive()
+        idle = self.ui_state != "downloading"
         kind = self.type_combo.get_active_text()
         self.res_combo.set_sensitive(idle and kind == "Vídeo MP4")
         self.mp3_combo.set_sensitive(idle and kind == "Audio MP3")
@@ -1032,6 +1082,57 @@ class DownloaderApp(Gtk.Window):
         self.audio_label.set_text(
             "Pistas de audio:" if kind == "Vídeo MP4" else "Pista de audio:"
         )
+
+    def _set_green(self, button, active):
+        context = button.get_style_context()
+        if active:
+            context.add_class("green-action")
+        else:
+            context.remove_class("green-action")
+
+    def _set_ui_state(self, state):
+        self.ui_state = state
+        flags = ui_state_flags(state)
+        self.download_button.set_sensitive(flags["download"])
+        self._set_green(self.download_button, flags["download"])
+        self.new_button.set_sensitive(flags["new"])
+        self._set_green(self.new_button, flags["new"])
+        self.cancel_button.set_sensitive(flags["cancel"])
+        self.url_entry.set_sensitive(flags["inputs"])
+        self.type_combo.set_sensitive(flags["inputs"])
+        self.folder_button.set_sensitive(flags["inputs"])
+        self.playlist_check.set_sensitive(flags["inputs"])
+        self._update_option_sensitivity()
+
+    def _on_playlist_toggled(self, check):
+        label = check.get_child()
+        if label is None:
+            return
+        if check.get_active():
+            label.set_markup(
+                "<b>{}</b>".format(GLib.markup_escape_text(PLAYLIST_LABEL))
+            )
+        else:
+            label.set_text(PLAYLIST_LABEL)
+
+    def _on_url_activate(self, *_):
+        if self.ui_state == "ready":
+            self._start_download()
+        else:
+            self._request_info()
+
+    def _on_url_changed(self, entry):
+        if self.process is not None or self.ui_state == "downloading":
+            return
+        url = entry.get_text().strip()
+        if url == self._info_url:
+            return
+        self._info_url = None
+        self._info_data = None
+        self._info_loading = False
+        self.info_label.set_text("")
+        self._reset_audio_langs()
+        self._set_ui_state("finished" if self._has_finished else "idle")
 
     def _on_url_focus_out(self, *_):
         self._request_info()
@@ -1044,14 +1145,20 @@ class DownloaderApp(Gtk.Window):
         if not is_valid_url(url):
             self._info_url = None
             self._info_data = None
+            self._info_loading = False
             self.info_label.set_text("")
             self._reset_audio_langs()
+            self._set_ui_state("finished" if self._has_finished else "idle")
             return
-        if url == self._info_url:
+        if url == self._info_url and (
+            self._info_loading or self._info_data is not None
+        ):
             return
         self._info_url = url
         self._info_data = None
+        self._info_loading = True
         self._reset_audio_langs()
+        self._set_ui_state("finished" if self._has_finished else "idle")
         self._info_seq += 1
         seq = self._info_seq
         self.info_label.set_text("Consultando información del vídeo…")
@@ -1205,14 +1312,19 @@ class DownloaderApp(Gtk.Window):
             return
         if self.url_entry.get_text().strip() != url:
             return
+        self._info_loading = False
         if error or not info:
+            self._info_url = None
             self._info_data = None
             self._reset_audio_langs()
             self.info_label.set_text("No se pudo obtener la información del vídeo.")
+            self._set_ui_state("finished" if self._has_finished else "idle")
             return
         self._info_data = info
+        self._has_finished = False
         self._populate_audio_langs(info)
         self._render_info()
+        self._set_ui_state("ready")
 
     def _render_info(self):
         info = self._info_data
@@ -1225,10 +1337,13 @@ class DownloaderApp(Gtk.Window):
         title = info.get("title") or "?"
         channel = info.get("uploader") or info.get("channel") or "?"
         duration = _format_duration(info.get("duration"))
-        parts = [title, channel, duration]
+        rest = [channel, duration]
         if size:
-            parts.append("~" + _format_size(size))
-        self.info_label.set_text(" · ".join(parts))
+            rest.append("~" + _format_size(size))
+        rest_markup = " · ".join(GLib.markup_escape_text(part) for part in rest)
+        self.info_label.set_markup(
+            "<b>{}</b> · {}".format(GLib.markup_escape_text(title), rest_markup)
+        )
         self.info_label.set_tooltip_text(title)
 
     def _update_folder_label(self):
@@ -1280,18 +1395,8 @@ class DownloaderApp(Gtk.Window):
         if path:
             self._already_file = path
 
-    def _set_busy(self, busy):
-        self.download_button.set_sensitive(not busy)
-        self.cancel_button.set_sensitive(busy)
-        self.new_button.set_sensitive(not busy)
-        self.url_entry.set_sensitive(not busy)
-        self.type_combo.set_sensitive(not busy)
-        self.folder_button.set_sensitive(not busy)
-        self.playlist_check.set_sensitive(not busy)
-        self._update_option_sensitivity()
-
     def _start_download(self):
-        if self.process is not None:
+        if self.process is not None or self.ui_state != "ready":
             return
         url = self.url_entry.get_text().strip()
         if not is_valid_url(url):
@@ -1398,7 +1503,8 @@ class DownloaderApp(Gtk.Window):
         logger.info("Comando: %s", shlex.join(cmd))
         self.progress.set_fraction(0.0)
         self.progress.set_text("")
-        self._set_busy(True)
+        self._has_finished = False
+        self._set_ui_state("downloading")
         self.status_label.set_text("Descargando…")
         self.cancelled = False
         self.current_dest = dest_dir
@@ -1485,7 +1591,7 @@ class DownloaderApp(Gtk.Window):
                 if not is_residue_filename(name) and name.lower().endswith(exts)
             ]
 
-        self._set_busy(False)
+        self.cancel_button.set_sensitive(False)
         success = False
         logger.info(
             "Fin descarga: rc=%s cancelado=%s error=%s archivos_nuevos=%s",
@@ -1650,11 +1756,14 @@ class DownloaderApp(Gtk.Window):
         self._already_file = None
         self._audio_tracks = []
         self._container = None
+        self._has_finished = True
+        self._set_ui_state("finished")
 
     def _new_download(self, *_):
         if self.process is not None:
             return
         removed = cleanup_residues(self.last_dir)
+        self._has_finished = False
         self.url_entry.set_text("")
         self.log_buffer.set_text("")
         self.progress.set_fraction(0.0)
@@ -1669,6 +1778,7 @@ class DownloaderApp(Gtk.Window):
             )
         else:
             self.status_label.set_text("Listo para una nueva descarga.")
+        self._set_ui_state("idle")
         self.url_entry.grab_focus()
 
     def _signal_process(self, sig):

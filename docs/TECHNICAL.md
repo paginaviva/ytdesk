@@ -22,6 +22,23 @@ No usa dependencias Python externas: solo biblioteca estándar y PyGObject (`gi`
    - limpia residuos solo si la verificación es correcta;
    - actualiza el estado y el log.
 
+## 2.1. Estados de la interfaz
+
+La UI usa una máquina de estados simple (`ui_state`) y la función pura `ui_state_flags()`:
+
+| Estado | Descargar | Cancelar | Nueva descarga | Entradas |
+|---|---|---|---|---|
+| `idle` | No | No | No | Sí |
+| `ready` | Sí (verde) | No | No | Sí |
+| `downloading` | No | Sí | No | No |
+| `finished` | No | No | Sí (verde) | Sí |
+
+- `ready` se alcanza cuando la consulta de metadatos devuelve el título y se muestra en `info_label`.
+- `downloading` se activa en `_start_download()`; `finished` al final de `_on_finished()` (éxito, error o cancelación).
+- El verde se aplica con la clase CSS `green-action`, añadida solo al botón activo.
+- El título del vídeo se muestra con markup Pango (`<b>…</b>`); el resto de datos va en texto normal. El label permite hasta 3 líneas.
+- El checkbox de lista usa el `Gtk.Label` interno para alternar negrita al marcarse.
+
 ## 3. Comando de yt-dlp
 
 Opciones comunes:

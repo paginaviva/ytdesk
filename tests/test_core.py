@@ -119,6 +119,30 @@ class CoreTests(unittest.TestCase):
         self.assertIn("--audio-multistreams", cmd)
         self.assertIn("mkv", cmd)
 
+    def test_ui_state_flags(self):
+        idle = d.ui_state_flags("idle")
+        self.assertFalse(idle["download"])
+        self.assertFalse(idle["new"])
+        self.assertFalse(idle["cancel"])
+        self.assertTrue(idle["inputs"])
+
+        ready = d.ui_state_flags("ready")
+        self.assertTrue(ready["download"])
+        self.assertFalse(ready["new"])
+        self.assertFalse(ready["cancel"])
+
+        downloading = d.ui_state_flags("downloading")
+        self.assertFalse(downloading["download"])
+        self.assertFalse(downloading["new"])
+        self.assertTrue(downloading["cancel"])
+        self.assertFalse(downloading["inputs"])
+
+        finished = d.ui_state_flags("finished")
+        self.assertFalse(finished["download"])
+        self.assertTrue(finished["new"])
+        self.assertFalse(finished["cancel"])
+        self.assertTrue(finished["inputs"])
+
     def test_mp3_size_estimate(self):
         info = {"duration": 100}
         size = d.estimate_size(

@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.5.0] - 2026-12-15
+
+### Cambiado
+- Reordenada la interfaz: el nombre del vídeo aparece justo debajo de la URL y antes del checkbox de lista.
+- Título del vídeo en negrita (hasta 3 líneas con canal, duración y tamaño).
+- Checkbox «Incluir lista de reproducción completa» en negrita al marcarse y normal al desmarcarse.
+
+### Añadido
+- Máquina de estados de botones: Descargar se activa en verde al mostrar el título y se deshabilita al terminar; Nueva descarga se activa en verde al finalizar.
+- Estados: inicial, listo, descargando y finalizado; solo un botón de acción habilitado a la vez.
+- Pruebas unitarias de `ui_state_flags()`.
+
+### Documentación
+- Guía de usuario y documentación técnica actualizadas con la nueva interfaz y estados.
+
 ## [0.4.0] - 2026-12-13
 
 ### Añadido

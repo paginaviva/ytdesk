@@ -15,17 +15,29 @@ O con el lanzador de escritorio, si lo has instalado (ver [INSTALL](../INSTALL))
 La ventana se organiza de arriba abajo:
 
 1. **URL**: enlace del vídeo o de la lista.
-2. **Tipo**: Vídeo MP4, Audio M4A o Audio MP3.
-3. **Resolución**: solo para vídeo (máxima, 2160p, 1440p, 1080p, 720p, 480p, 360p).
-4. **Calidad MP3**: solo para Audio MP3 (VBR ~V0, 320, 256, 192, 128 kbps).
-5. **Pistas de audio**: casillas con los idiomas disponibles.
-6. **Subtítulos**: solo para vídeo (Español + original, solo español, solo original).
-7. **Carpeta**: destino de las descargas.
-8. **Lista de reproducción**: marca si quieres descargar la lista completa.
-9. Botones **Descargar**, **Cancelar**, **Nueva descarga** y **Abrir log**.
-10. Barra de progreso y registro de actividad.
+2. **Nombre del vídeo**: justo debajo de la URL se muestra el título (en negrita), canal, duración y tamaño aproximado (hasta 3 líneas). Se actualiza al salir del campo URL.
+3. **Tipo**: Vídeo MP4, Audio M4A o Audio MP3.
+4. **Resolución**: solo para vídeo (máxima, 2160p, 1440p, 1080p, 720p, 480p, 360p).
+5. **Calidad MP3**: solo para Audio MP3 (VBR ~V0, 320, 256, 192, 128 kbps).
+6. **Pistas de audio**: casillas con los idiomas disponibles.
+7. **Subtítulos**: solo para vídeo (Español + original, solo español, solo original).
+8. **Carpeta**: destino de las descargas.
+9. **Incluir lista de reproducción completa**: al marcarlo, el texto se muestra en negrita para avisar.
+10. Botones **Descargar**, **Cancelar**, **Nueva descarga** y **Abrir log**.
+11. Barra de progreso y registro de actividad.
 
-Al salir del campo URL se consultan título, canal, duración y tamaño aproximado.
+### Estados de los botones
+
+| Estado | Descargar | Cancelar | Nueva descarga |
+|---|---|---|---|
+| Sin URL o consultando | Deshabilitado | Deshabilitado | Deshabilitado |
+| Título mostrado (listo) | **Habilitado (verde)** | Deshabilitado | Deshabilitado |
+| Descargando / convirtiendo | Deshabilitado | Habilitado | Deshabilitado |
+| Descarga finalizada | Deshabilitado | Deshabilitado | **Habilitado (verde)** |
+
+- **Descargar** solo se activa (en verde) cuando hay una URL válida y se ha mostrado el título.
+- Al finalizar la descarga o conversión, **Descargar** queda deshabilitado y **Nueva descarga** se activa en verde.
+- **Abrir log** permanece disponible para revisar el diagnóstico.
 
 ## 3. Descargar un vídeo
 
