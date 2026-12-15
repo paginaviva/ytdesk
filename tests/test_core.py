@@ -125,23 +125,27 @@ class CoreTests(unittest.TestCase):
         self.assertFalse(idle["new"])
         self.assertFalse(idle["cancel"])
         self.assertTrue(idle["inputs"])
+        self.assertTrue(idle["url"])
 
         ready = d.ui_state_flags("ready")
         self.assertTrue(ready["download"])
         self.assertFalse(ready["new"])
         self.assertFalse(ready["cancel"])
+        self.assertTrue(ready["url"])
 
         downloading = d.ui_state_flags("downloading")
         self.assertFalse(downloading["download"])
         self.assertFalse(downloading["new"])
         self.assertTrue(downloading["cancel"])
         self.assertFalse(downloading["inputs"])
+        self.assertFalse(downloading["url"])
 
         finished = d.ui_state_flags("finished")
         self.assertFalse(finished["download"])
         self.assertTrue(finished["new"])
         self.assertFalse(finished["cancel"])
         self.assertTrue(finished["inputs"])
+        self.assertFalse(finished["url"])
 
     def test_mp3_size_estimate(self):
         info = {"duration": 100}

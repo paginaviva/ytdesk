@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.5.3] - 2026-12-15
+
+### Cambiado
+- Al finalizar la descarga, el título del vídeo permanece visible, atenuado: en verde si fue correcta y en rojo si falló.
+- La URL permanece visible al finalizar, con el campo deshabilitado.
+- El botón «Nueva descarga» elimina tanto el título como la URL.
+- En cancelación el título queda atenuado sin color (ni verde ni rojo).
+
+### Notas
+- Numeración continuada en 0.5.3; 0.5.2 no se publicó.
+
 ## [0.5.1] - 2026-12-15
 
 ### Cambiado

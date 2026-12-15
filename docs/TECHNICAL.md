@@ -26,18 +26,20 @@ No usa dependencias Python externas: solo biblioteca estándar y PyGObject (`gi`
 
 La UI usa una máquina de estados simple (`ui_state`) y la función pura `ui_state_flags()`:
 
-| Estado | Descargar | Cancelar | Nueva descarga | Entradas |
-|---|---|---|---|---|
-| `idle` | No | No | No | Sí |
-| `ready` | Sí (verde) | No | No | Sí |
-| `downloading` | No | Sí | No | No |
-| `finished` | No | No | Sí (verde) | Sí |
+| Estado | Descargar | Cancelar | Nueva descarga | URL | Resto de entradas |
+|---|---|---|---|---|---|
+| `idle` | No | No | No | Sí | Sí |
+| `ready` | Sí (verde) | No | No | Sí | Sí |
+| `downloading` | No | Sí | No | No | No |
+| `finished` | No | No | Sí (verde) | No | Sí |
 
 - `ready` se alcanza cuando la consulta de metadatos devuelve el título y se muestra en `info_label`.
 - `downloading` se activa en `_start_download()`; `finished` al final de `_on_finished()` (éxito, error o cancelación).
 - El verde se aplica con la clase CSS `green-action`, añadida solo al botón activo.
 - El título del vídeo se muestra con markup Pango (`<b>…</b>`); el resto de datos va en texto normal. El label permite hasta 3 líneas.
 - El checkbox de lista usa el `Gtk.Label` interno para alternar negrita al marcarse.
+- `result_state` (`None`, `success`, `error`, `cancel`) colorea el título en `_render_info()`: verde en éxito, rojo en error; la etiqueta se atenúa con `set_opacity(0.75)`. En cancelación solo se atenúa.
+- Al finalizar, `_on_finished()` conserva `info_label` y la URL (deshabilitada). `_new_download()` limpia ambos y vuelve a `idle`.
 
 ## 3. Comando de yt-dlp
 

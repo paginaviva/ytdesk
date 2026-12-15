@@ -24,7 +24,7 @@ gi.require_version("Gtk", "3.0")
 from gi.repository import Gdk, GLib, Gtk, Pango  # noqa: E402
 
 APP_NAME = "YtDesk"
-APP_VERSION = "0.5.1"
+APP_VERSION = "0.5.3"
 APP_TITLE = "{} v{}".format(APP_NAME, APP_VERSION)
 PROJECT_DIR = os.path.dirname(os.path.abspath(__file__))
 ICON_NAME = "applications-multimedia"
@@ -841,6 +841,7 @@ def ui_state_flags(state):
         "cancel": state == "downloading",
         "new": state == "finished",
         "inputs": state != "downloading",
+        "url": state in ("idle", "ready"),
     }
 
 
@@ -902,6 +903,7 @@ class DownloaderApp(Gtk.Window):
         self._audio_updating = False
         self._info_loading = False
         self._has_finished = False
+        self.result_state = None
         self.ui_state = "idle"
         self._tail = collections.deque(maxlen=200)
         install_css()
@@ -1107,11 +1109,17 @@ class DownloaderApp(Gtk.Window):
         self.new_button.set_sensitive(flags["new"])
         self._set_green(self.new_button, flags["new"])
         self.cancel_button.set_sensitive(flags["cancel"])
-        self.url_entry.set_sensitive(flags["inputs"])
+        self.url_entry.set_sensitive(flags["url"])
         self.type_combo.set_sensitive(flags["inputs"])
         self.folder_button.set_sensitive(flags["inputs"])
         self.playlist_check.set_sensitive(flags["inputs"])
         self._update_option_sensitivity()
+
+    def _set_result_state(self, result):
+        self.result_state = result
+        self.info_label.set_opacity(0.75 if result else 1.0)
+        if self._info_data:
+            self._render_info()
 
     def _on_playlist_toggled(self, check):
         label = check.get_child()
@@ -1139,6 +1147,7 @@ class DownloaderApp(Gtk.Window):
         self._info_url = None
         self._info_data = None
         self._info_loading = False
+        self._set_result_state(None)
         self.info_label.set_text("")
         self._reset_audio_langs()
         self._set_ui_state("finished" if self._has_finished else "idle")
@@ -1325,10 +1334,12 @@ class DownloaderApp(Gtk.Window):
         if error or not info:
             self._info_url = None
             self._info_data = None
+            self._set_result_state(None)
             self._reset_audio_langs()
             self.info_label.set_text("No se pudo obtener la información del vídeo.")
             self._set_ui_state("finished" if self._has_finished else "idle")
             return
+        self._set_result_state(None)
         self._info_data = info
         self._has_finished = False
         self._populate_audio_langs(info)
@@ -1350,8 +1361,21 @@ class DownloaderApp(Gtk.Window):
         if size:
             rest.append("~" + _format_size(size))
         rest_markup = " · ".join(GLib.markup_escape_text(part) for part in rest)
+        title_escaped = GLib.markup_escape_text(title)
+        color = {
+            "success": "#2e7d32",
+            "error": "#c62828",
+        }.get(self.result_state)
+        if color:
+            title_markup = (
+                '<b><span foreground="{}">{}</span></b>'.format(
+                    color, title_escaped
+                )
+            )
+        else:
+            title_markup = "<b>{}</b>".format(title_escaped)
         self.info_label.set_markup(
-            "<b>{}</b> · {}".format(GLib.markup_escape_text(title), rest_markup)
+            "{} · {}".format(title_markup, rest_markup)
         )
         self.info_label.set_tooltip_text(title)
 
@@ -1749,12 +1773,11 @@ class DownloaderApp(Gtk.Window):
 
         self._append_log("=== FIN DE LA DESCARGA ===")
         if success:
-            self.url_entry.set_text("")
-            self.info_label.set_text("")
-            self._info_url = None
-            self._info_data = None
-            self._reset_audio_langs()
-            self.url_entry.grab_focus()
+            result = "success"
+        elif self.cancelled:
+            result = "cancel"
+        else:
+            result = "error"
         self.cancelled = False
         self.current_dest = None
         self._pre_files = set()
@@ -1765,6 +1788,7 @@ class DownloaderApp(Gtk.Window):
         self._already_file = None
         self._audio_tracks = []
         self._container = None
+        self._set_result_state(result)
         self._has_finished = True
         self._set_ui_state("finished")
 
@@ -1780,6 +1804,7 @@ class DownloaderApp(Gtk.Window):
         self.info_label.set_text("")
         self._info_url = None
         self._info_data = None
+        self._set_result_state(None)
         self._reset_audio_langs()
         if removed:
             self.status_label.set_text(

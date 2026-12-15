@@ -37,6 +37,8 @@ La ventana se organiza de arriba abajo (todos los nombres de campo se muestran e
 
 - **Descargar** solo se activa (en verde) cuando hay una URL válida y se ha mostrado el título.
 - Al finalizar la descarga o conversión, **Descargar** queda deshabilitado y **Nueva descarga** se activa en verde.
+- Al finalizar, el **título del vídeo permanece visible**, atenuado: en **verde** si la descarga fue correcta y en **rojo** si falló. En cancelación queda atenuado sin color.
+- La **URL permanece visible** al finalizar, pero el campo queda **deshabilitado**.
 - **Abrir log** permanece disponible para revisar el diagnóstico.
 
 ## 3. Descargar un vídeo
@@ -107,7 +109,7 @@ En caso de error, los archivos se conservan para diagnóstico y el fallo queda e
 ## 7. Cancelar y nueva descarga
 
 - **Cancelar** detiene yt-dlp y ffmpeg y limpia los residuos de esa descarga.
-- **Nueva descarga** limpia residuos, vacía el campo URL y deja la app lista para otra descarga sin reiniciar.
+- **Nueva descarga** limpia residuos, **elimina el título y la URL**, y deja la app lista para otra descarga sin reiniciar.
 
 ## 8. Log
 
