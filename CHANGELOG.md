@@ -13,6 +13,8 @@
 ### Verificado
 - MP3 en español y en inglés del mismo vídeo multi-audio: duración correcta, verificación OK y PCM distinto (pistas realmente distintas).
 - M4A en español: verificación OK con `ba[language=es-419]`.
+- Prueba real de usuario con selección de español (`es-US`) en vídeo multi-audio: verificación OK y sin residuos.
+- Nota de validación en `docs/VALIDATION.md`.
 
 ## [0.3.4] - 2026-12-13
 
