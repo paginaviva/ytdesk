@@ -75,7 +75,7 @@ Cuando el vídeo tiene varias pistas (doblajes), la lista **Pista de audio** per
 - Por defecto se usa la pista original.
 - En **Vídeo MP4** se pueden marcar varias pistas (se genera MKV con todas).
 
-La lista solo muestra los idiomas disponibles en el vídeo. Si eliges un idioma alternativo, el MP3/M4A resultante contiene esa pista.
+La lista solo muestra los idiomas disponibles en el vídeo (dentro de español, catalán, gallego, portugués, inglés e italiano). Si una consulta devuelve formatos de audio limitados, la aplicación reintenta automáticamente y deja las pistas detectadas en el log. Si eliges un idioma alternativo, el MP3/M4A resultante contiene esa pista.
 
 El archivo se guarda como `Título [ID].m4a` o `.mp3`.
 

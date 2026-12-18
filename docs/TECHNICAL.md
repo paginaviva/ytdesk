@@ -91,8 +91,9 @@ La falta de subtítulos se registra como aviso; cualquier fallo de duración, pi
 
 ## 5. Multi-audio y etiquetas
 
+- `query_video_info()` ejecuta `yt-dlp -J --no-warnings --no-playlist --remote-components ejs:github` (y `--js-runtimes node:<ruta>` si existe node). Si la consulta falla o `info_audio_looks_incomplete()` detecta una respuesta limitada/atípica (sin pistas con idioma, solo m3u8/HLS, sin `abr`, o notas `dubbed-auto`/`untested`), reintenta con `--extractor-args "youtube:player_client=visionos"` y conserva la respuesta con más idiomas de audio.
 - `audio_track_options()` agrupa por idioma base y limita a Español, Catalán, Gallego, Portugués, Inglés e Italiano. Prefiere `es-ES` cuando existe.
-- La UI usa casillas (`Gtk.CheckButton`) en un `Gtk.ScrolledWindow`.
+- La UI usa casillas (`Gtk.CheckButton`) en un `Gtk.ScrolledWindow` de 160 px de alto, suficiente para mostrar todas las opciones admitidas sin desplazamiento.
 - `resolve_audio_selection()` decide la selección efectiva:
   - vídeo: multiselección (original + alternativas);
   - audio (MP3/M4A): una sola pista (el idioma alternativo marcado o, si no, el original).
@@ -105,6 +106,7 @@ La falta de subtítulos se registra como aviso; cualquier fallo de duración, pi
 
 - `logging.RotatingFileHandler` en `logs/ytdesk.log` (1 MB × 3).
 - Registra entorno (yt-dlp, ffmpeg, node), comandos, fases, métricas de verificación y errores con cola de yt-dlp.
+- Cada consulta de información registra `original`, `pistas_detectadas` y `opciones` de audio para diagnosticar variaciones de YouTube.
 - La UI mantiene además un buffer de las últimas líneas en pantalla.
 
 ## 7. Configuración

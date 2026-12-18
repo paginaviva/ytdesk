@@ -24,7 +24,7 @@ gi.require_version("Gtk", "3.0")
 from gi.repository import Gdk, GLib, Gtk, Pango  # noqa: E402
 
 APP_NAME = "YtDesk"
-APP_VERSION = "0.5.3"
+APP_VERSION = "0.5.4"
 APP_TITLE = "{} v{}".format(APP_NAME, APP_VERSION)
 PROJECT_DIR = os.path.dirname(os.path.abspath(__file__))
 ICON_NAME = "applications-multimedia"
@@ -693,19 +693,96 @@ def resolve_sub_langs(option, info):
     return ",".join(unique)
 
 
+def _audio_language_bases(info):
+    bases = set()
+    for fmt in info.get("formats") or []:
+        if fmt.get("vcodec") != "none" or fmt.get("acodec") in (None, "none"):
+            continue
+        code = fmt.get("language")
+        if code:
+            bases.add(str(code).split("-")[0].lower())
+    return bases
+
+
+def info_audio_looks_incomplete(info):
+    """Detecta respuestas de audio sospechosamente limitadas o atípicas."""
+    if not info:
+        return True
+    audio = [
+        fmt
+        for fmt in info.get("formats") or []
+        if fmt.get("vcodec") == "none" and fmt.get("acodec") not in (None, "none")
+    ]
+    if not audio:
+        return True
+    if not any(fmt.get("language") for fmt in audio):
+        return True
+    if all((fmt.get("protocol") or "") != "https" for fmt in audio):
+        return True
+    if all(not fmt.get("abr") for fmt in audio):
+        return True
+    for fmt in audio:
+        note = (fmt.get("format_note") or "").lower()
+        if "dubbed-auto" in note or "untested" in note:
+            return True
+    return False
+
+
 def query_video_info(url, timeout=45):
     ytdlp = find_ytdlp()
     if not ytdlp:
         raise RuntimeError("No se encontró el ejecutable yt-dlp.")
-    cmd = [ytdlp, "-J", "--no-warnings", "--no-playlist"]
+    base_cmd = [
+        ytdlp,
+        "-J",
+        "--no-warnings",
+        "--no-playlist",
+        "--remote-components",
+        "ejs:github",
+    ]
     node = find_node()
     if node:
-        cmd += ["--js-runtimes", "node:" + node]
-    cmd.append(url)
-    result = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
-    if result.returncode != 0:
-        raise RuntimeError(result.stderr.strip()[-300:] or "yt-dlp error")
-    return json.loads(result.stdout)
+        base_cmd += ["--js-runtimes", "node:" + node]
+
+    def run(extra_args=None):
+        cmd = list(base_cmd) + list(extra_args or []) + [url]
+        result = subprocess.run(
+            cmd, capture_output=True, text=True, timeout=timeout
+        )
+        if result.returncode != 0:
+            raise RuntimeError(result.stderr.strip()[-300:] or "yt-dlp error")
+        return json.loads(result.stdout)
+
+    try:
+        info = run()
+    except Exception as exc:  # noqa: BLE001
+        logger.warning(
+            "Consulta de info falló con clientes por defecto (%s); "
+            "reintentando con visionos",
+            exc,
+        )
+        return run(
+            ["--extractor-args", "youtube:player_client=visionos"]
+        )
+
+    if info_audio_looks_incomplete(info):
+        logger.info(
+            "Info con formatos de audio limitados o atípicos "
+            "(pistas=%s); reintentando con visionos",
+            sorted(_audio_language_bases(info)),
+        )
+        try:
+            retry = run(
+                ["--extractor-args", "youtube:player_client=visionos"]
+            )
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("Reintento de info con visionos falló: %s", exc)
+            return info
+        if len(_audio_language_bases(retry)) >= len(
+            _audio_language_bases(info)
+        ):
+            return retry
+    return info
 
 
 def build_command(
@@ -1001,7 +1078,7 @@ class DownloaderApp(Gtk.Window):
         grid.attach(self.audio_label, 0, 6, 1, 1)
         self.audio_scroller = Gtk.ScrolledWindow()
         self.audio_scroller.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
-        self.audio_scroller.set_size_request(-1, 90)
+        self.audio_scroller.set_size_request(-1, 160)
         self.audio_list = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
         self.audio_scroller.add(self.audio_list)
         self.audio_scroller.set_tooltip_text(
@@ -1320,6 +1397,14 @@ class DownloaderApp(Gtk.Window):
     def _fetch_info(self, url, seq):
         try:
             info = query_video_info(url)
+            original, options = audio_track_options(info)
+            logger.info(
+                "Info vídeo: url=%s original=%s pistas_detectadas=%s opciones=%s",
+                url,
+                original,
+                [code for code, _label in audio_languages(info)],
+                [code for code, _label in options],
+            )
             GLib.idle_add(self._apply_info, url, seq, info, None)
         except Exception as exc:  # noqa: BLE001
             logger.warning("No se pudo consultar info de %s: %s", url, exc)

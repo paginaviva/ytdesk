@@ -1,7 +1,9 @@
+import json
 import os
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -56,6 +58,125 @@ class CoreTests(unittest.TestCase):
         self.assertIn("it", codes)
         self.assertNotIn("de", codes)
         self.assertNotIn("ko", codes)
+
+    def test_info_audio_incomplete_heuristic(self):
+        normal = {
+            "language": "en-US",
+            "formats": [
+                {
+                    "vcodec": "none",
+                    "acodec": "opus",
+                    "language": "en-US",
+                    "abr": 120,
+                    "protocol": "https",
+                    "format_note": "English original",
+                },
+                {
+                    "vcodec": "none",
+                    "acodec": "opus",
+                    "language": "es-US",
+                    "abr": 110,
+                    "protocol": "https",
+                    "format_note": "Spanish",
+                },
+            ],
+        }
+        self.assertFalse(d.info_audio_looks_incomplete(normal))
+        self.assertEqual(d._audio_language_bases(normal), {"en", "es"})
+        self.assertTrue(d.info_audio_looks_incomplete({"formats": []}))
+        self.assertTrue(
+            d.info_audio_looks_incomplete(
+                {
+                    "formats": [
+                        {"vcodec": "none", "acodec": "opus", "protocol": "https", "abr": 100}
+                    ]
+                }
+            )
+        )
+        self.assertTrue(
+            d.info_audio_looks_incomplete(
+                {
+                    "formats": [
+                        {
+                            "vcodec": "none",
+                            "acodec": "mp4a",
+                            "language": "ar",
+                            "protocol": "m3u8",
+                            "format_note": "Arabic - dubbed-auto",
+                        }
+                    ]
+                }
+            )
+        )
+        self.assertTrue(
+            d.info_audio_looks_incomplete(
+                {
+                    "formats": [
+                        {
+                            "vcodec": "none",
+                            "acodec": "opus",
+                            "language": "en-US",
+                            "protocol": "https",
+                        }
+                    ]
+                }
+            )
+        )
+
+    def test_query_video_info_retries_limited_audio(self):
+        limited = {
+            "formats": [
+                {
+                    "vcodec": "none",
+                    "acodec": "mp4a",
+                    "language": "ar",
+                    "protocol": "m3u8",
+                    "format_note": "Arabic - dubbed-auto",
+                }
+            ]
+        }
+        full = {
+            "formats": [
+                {
+                    "vcodec": "none",
+                    "acodec": "opus",
+                    "language": "en-US",
+                    "protocol": "https",
+                    "abr": 100,
+                    "format_note": "English original",
+                },
+                {
+                    "vcodec": "none",
+                    "acodec": "opus",
+                    "language": "es-US",
+                    "protocol": "https",
+                    "abr": 100,
+                    "format_note": "Spanish",
+                },
+            ]
+        }
+        calls = []
+
+        def fake_run(cmd, **_kwargs):
+            calls.append(cmd)
+            payload = limited if len(calls) == 1 else full
+            return mock.Mock(
+                returncode=0, stdout=json.dumps(payload), stderr=""
+            )
+
+        with mock.patch.object(
+            d, "find_ytdlp", return_value="/usr/bin/yt-dlp"
+        ), mock.patch.object(
+            d, "find_node", return_value=None
+        ), mock.patch.object(
+            d.subprocess, "run", side_effect=fake_run
+        ):
+            info = d.query_video_info("https://youtu.be/x")
+
+        self.assertEqual(d._audio_language_bases(info), {"en", "es"})
+        self.assertEqual(len(calls), 2)
+        self.assertIn("--remote-components", calls[0])
+        self.assertIn("youtube:player_client=visionos", calls[1])
 
     def test_audio_selection_audio_vs_video(self):
         self.assertEqual(

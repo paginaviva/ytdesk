@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.5.4] - 2026-12-18
+
+### Corregido
+- Detección intermitente de pistas de audio: la consulta de información usa ahora las mismas opciones de JavaScript/EJS que la descarga (`--remote-components ejs:github`).
+- Si la respuesta de formatos de audio es limitada o atípica (sin idiomas, solo HLS/m3u8, sin `abr` o con notas `dubbed-auto`/`untested`), se reintenta la consulta con el cliente `visionos`; también se reintenta si falla la consulta por defecto.
+- La lista de pistas de audio amplía su altura visible para mostrar todas las opciones sin necesidad de desplazarse.
+
+### Añadido
+- El log registra las pistas de audio detectadas y las opciones mostradas para cada vídeo.
+- Pruebas de la heurística de detección incompleta.
+
 ## [0.5.3] - 2026-12-15
 
 ### Cambiado
